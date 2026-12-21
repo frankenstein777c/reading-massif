@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Reading massif</title>
+<meta name="claude:search" content="A 3D blueprint-style topographic mountain of books, ordered from easy reads at the base to dense classics at the summit. A detailed mountaineer climbs between realistic camps as you mark books finished. Includes a climbing journal, a searchable route list and a next-climb suggestion. Similar to a reading tracker drawn as a contour map.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <div id="stage"><canvas id="c" aria-label="3D topographic mountain"></canvas><div id="labels"></div></div>
+
+  <header id="top">
+    <div class="brand"><small id="sheetNo">SURVEY SHEET 01</small><h1 id="sheetTitle">The reading massif</h1></div>
+    <div id="stats" aria-live="polite"></div>
+  </header>
+
+  <button id="next" type="button" hidden></button>
+
+  <div class="tools" role="toolbar" aria-label="View controls">
+    <button id="bRoute" type="button" title="Route sheet: every camp, summit first">Route</button>
+    <button id="bFollow" type="button" title="Camera follows the climber" aria-pressed="false">Follow</button>
+    <button id="bSpin" type="button" title="Slow rotation when idle" aria-pressed="true">Spin</button>
+    <button id="bYou" type="button" title="Fly to the climber">Climber</button>
+    <button id="bReset" type="button" title="Back to the full view">Reset</button>
+  </div>
+
+  <aside id="route" hidden>
+    <div class="rhead"><strong>Route sheet</strong><button id="rClose" type="button" aria-label="Close route sheet">×</button></div>
+    <input id="rSearch" type="search" placeholder="Search titles" autocomplete="off">
+    <ol id="rList"></ol>
+  </aside>
+
+  <section id="card" hidden>
+    <button id="cClose" type="button" aria-label="Close">×</button>
+    <div class="cTop"><span id="cChip" class="chip"></span><span id="cElev"></span></div>
+    <h2 id="cTitle"></h2>
+    <p id="cSub"></p>
+    <p id="cWhy"></p>
+    <div class="seg" role="group" aria-label="Status">
+      <button data-s="todo" type="button">To climb</button>
+      <button data-s="reading" type="button">Climbing now</button>
+      <button data-s="done" type="button">Summited</button>
+    </div>
+  </section>
+
+  <div id="legend"></div>
+
+  <button id="jBtn" type="button" aria-label="Open the climbing journal" title="Climbing journal">
+    <svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true"><path d="M9 7h26a4 4 0 0 1 4 4v28a4 4 0 0 1-4 4H9z" fill="#c9a96b" stroke="#2b1d0a" stroke-width="2"/><path d="M9 7v36" stroke="#2b1d0a" stroke-width="3"/><path d="M15 13h18M15 19h18M15 25h12" stroke="#2b1d0a" stroke-width="2" stroke-linecap="round"/><path d="m27 40 5-9 4 6 2-3 3 6z" fill="#2b1d0a"/></svg>
+    <span id="jCount">0</span>
+  </button>
+
+  <div id="journal" hidden>
+    <div class="jbook" role="dialog" aria-modal="true" aria-label="Climbing journal">
+      <div class="jbar">
+        <div class="jtabs"><button class="on" type="button" disabled>Books</button></div>
+        <button id="jClose" type="button" aria-label="Close journal">×</button>
+      </div>
+      <div class="spread"><div class="page" id="pgL"></div><div class="page" id="pgR"></div></div>
+      <div class="jnav"><button id="jPrev" type="button">Previous</button><span id="jPos"></span><button id="jNextP" type="button">Next</button></div>
+    </div>
+  </div>
+</div>
+
+<script src="libs/three.min.js"></script>
+<script src="libs/OrbitControls.js"></script>
+<script src="data-books.js"></script>
+<script src="scene.js"></script>
+<script src="props.js"></script>
+<script src="climber.js"></script>
+<script src="main.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
