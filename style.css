@@ -24,7 +24,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--amber); out
 .side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
 #wx { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--dim); background: var(--panel); border: 1px solid var(--edge); padding: 4px 10px; font-variant-numeric: tabular-nums; }
 #wx:empty { display: none; }
-.brand { background: var(--panel); border: 1px solid var(--edge); padding: 8px 14px 6px; }
+.brand { background: var(--panel); border: 1px solid var(--edge); padding: 8px 14px 6px 10px; display: flex; align-items: center; gap: 10px; }
+.brand .logo { width: 40px; height: 40px; flex: none; }
 .brand h1 { margin: 2px 0 0; font: 700 34px/1 var(--display); letter-spacing: 0.02em; text-transform: uppercase; text-wrap: balance; }
 #tabs { display: flex; border: 1px solid var(--edge); background: var(--panel); }
 #tabs button, .jtabs button { background: none; border: 0; padding: 8px 14px; letter-spacing: 0.06em; text-transform: uppercase; font-size: 12px; color: var(--dim); }
@@ -107,6 +108,7 @@ body.card-open #jBtn { bottom: auto; top: 96px; }
 
 @media (max-width: 760px) {
   .brand h1 { font-size: 26px; }
+  .brand .logo { width: 32px; height: 32px; }
   #stats { text-align: left; }
   .side { align-items: flex-start; }
   .tools { top: auto; bottom: 90px; transform: none; flex-direction: row; right: 14px; }

@@ -1,4 +1,4 @@
-# Reading massif
+# Reading Mountain
 
 A 3D topographic-blueprint mountain of books. Easy reads sit at base camp and dense classics near the summit, ordered by reading difficulty (prose, vocabulary, structure) and conceptual density. A mountaineer walks up the route as you mark books finished.
 

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#0b2e52"/>
+  <g fill="none" stroke="#5cc8ff" stroke-opacity=".35" stroke-width="5"><path d="M40 420 Q256 330 472 420"/><path d="M60 460 Q256 380 452 460"/></g>
+  <!-- journal -->
+  <rect x="120" y="84" width="276" height="352" rx="26" fill="#7a4a24"/>
+  <rect x="136" y="84" width="260" height="352" rx="22" fill="#d9a441"/>
+  <rect x="136" y="84" width="260" height="352" rx="22" fill="none" stroke="#f3d28a" stroke-width="6"/>
+  <rect x="120" y="84" width="46" height="352" rx="22" fill="#5b3418"/>
+  <g stroke="#f3d28a" stroke-width="7" stroke-linecap="round"><path d="M148 130v14M148 188v14M148 246v14M148 304v14M148 362v14"/></g>
+  <!-- cover emblem: mountain with contour lines -->
+  <path d="M206 330 L276 200 L312 262 L334 232 L372 330 Z" fill="#0b2e52"/>
+  <path d="M276 200 L254 242 L276 232 L296 244 Z" fill="#e8f4ff"/>
+  <path d="M222 330 Q276 306 358 330" fill="none" stroke="#5cc8ff" stroke-width="5"/>
+  <path d="M238 352 H368" stroke="#0b2e52" stroke-width="7" stroke-linecap="round"/>
+  <path d="M238 380 H330" stroke="#0b2e52" stroke-width="7" stroke-linecap="round" opacity=".6"/>
+  <!-- ribbon bookmark -->
+  <path d="M340 436 V490 L358 474 L376 490 V436 Z" fill="#e0533d"/>
+</svg>

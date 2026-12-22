@@ -1,7 +1,7 @@
 /* UI, storage and journal. Needs window.APP and window.MT */
 (function () {
   const APP = window.APP, MT = window.MT, $ = (id) => document.getElementById(id);
-  const KINDS = { books: { title: 'The reading massif', unit: 'books', cat: 'Books' } };
+  const KINDS = { books: { title: 'Reading Mountain', unit: 'books', cat: 'Books' } };
   const kind = 'books';
   const fmtDate = (iso) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 
