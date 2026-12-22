@@ -1,6 +1,6 @@
 /* Realistic props: footpath, camps, signs, climber. Everything except the mountain itself is lit and shaded. */
 (function () {
-  const { Mountain, THREE, TAU } = window.MT;
+  const { Mountain, THREE, TAU, CAMP_SCALE, TRAIL_TO_CAMP, smooth } = window.MT;
   const P = Mountain.prototype;
   const S = (c, r, m) => new THREE.MeshStandardMaterial({ color: c, roughness: r == null ? 0.8 : r, metalness: m || 0 });
 
@@ -22,7 +22,7 @@
 
   /* ---------- footpath, cairns ---------- */
   P.buildPath = function () {
-    this.M = 700;
+    this.M = Math.round(this.pathLen / 0.7);
     const pts = []; for (let i = 0; i <= this.M; i++) pts.push(this.P(i / this.M, 0.2));
     this.samples = pts;
     const mkRibbon = (w, lift, mat) => {
@@ -37,14 +37,14 @@
       const m = new THREE.Mesh(g, mat); m.frustumCulled = false; this.group.add(m); return m;
     };
     const dirt = S('#7b5e3d', 1); dirt.side = THREE.DoubleSide; dirt.polygonOffset = true; dirt.polygonOffsetFactor = -2; dirt.polygonOffsetUnits = -2;
-    mkRibbon(0.55, 0.1, dirt);
+    mkRibbon(0.62, 0.1, dirt);
     const worn = S('#f0a23a', 0.9); worn.emissive = new THREE.Color('#7a4308'); worn.side = THREE.DoubleSide; worn.polygonOffset = true; worn.polygonOffsetFactor = -3; worn.polygonOffsetUnits = -3;
-    this.trail = mkRibbon(0.5, 0.14, worn); this.trail.geometry.setDrawRange(0, 0);
+    this.trail = mkRibbon(0.55, 0.14, worn); this.trail.geometry.setDrawRange(0, 0);
     this.stones = [];   // collected here, instanced after camps are placed
-    for (let i = 5; i < this.M; i += 9) {
-      const q = pts[i], n = pts[Math.min(this.M, i + 1)], tx = n.x - q.x, tz = n.z - q.z, l = Math.hypot(tx, tz) || 1, side = (i % 2 ? 1 : -1) * 1.1;
+    for (let i = 5; i < this.M; i += 14) {
+      const q = pts[i], n = pts[Math.min(this.M, i + 1)], tx = n.x - q.x, tz = n.z - q.z, l = Math.hypot(tx, tz) || 1, side = (i % 2 ? 1 : -1) * 1.5;
       const bx = q.x + (-tz / l) * side, bz = q.z + (tx / l) * side, by = this.height(bx, bz);
-      this.stones.push([bx, by + 0.12, bz, 0.34, 0.2, 0.3], [bx + 0.05, by + 0.36, bz, 0.24, 0.16, 0.22], [bx, by + 0.55, bz + 0.03, 0.15, 0.12, 0.14]);
+      this.stones.push([bx, by + 0.15, bz, 0.45, 0.26, 0.4], [bx + 0.05, by + 0.48, bz, 0.32, 0.21, 0.29], [bx, by + 0.74, bz + 0.03, 0.2, 0.16, 0.18]);
     }
     this.baseLabel = this.P(0, 0.2); this.summitPos = this.P(1, 0.2);
   };
@@ -57,9 +57,9 @@
     const arc = new THREE.TorusGeometry(1, 0.025, 6, 28, Math.PI);
     const poleGeo = new THREE.CylinderGeometry(0.035, 0.05, 3.9, 8); poleGeo.translate(0, 1.95, 0);
     const finial = new THREE.SphereGeometry(0.11, 10, 8);
-    const hit = new THREE.SphereGeometry(2.8, 8, 6);
-    const discGeo = new THREE.CircleGeometry(2.8, 30); discGeo.rotateX(-Math.PI / 2);
-    const burstGeo = new THREE.RingGeometry(2.0, 2.4, 28); burstGeo.rotateX(-Math.PI / 2);
+    const hit = new THREE.SphereGeometry(3.4, 8, 6);
+    const discGeo = new THREE.CircleGeometry(3.6, 30); discGeo.rotateX(-Math.PI / 2);
+    const burstGeo = new THREE.RingGeometry(2.6, 3.1, 28); burstGeo.rotateX(-Math.PI / 2);
     const flameGeo = new THREE.ConeGeometry(0.26, 0.85, 8); flameGeo.translate(0, 0.42, 0);
     const logGeo = new THREE.CylinderGeometry(0.07, 0.07, 0.8, 7);
     const gTex = glowTexture();
@@ -67,36 +67,38 @@
     this.assets = { wood };
 
     this.items.forEach((it) => {
-      const grp = new THREE.Group(), p = this.P(it.t, 0);
-      const h0 = this.height(p.x, p.z), hx = (this.height(p.x + 2, p.z) - this.height(p.x - 2, p.z)) / 4, hz = (this.height(p.x, p.z + 2) - this.height(p.x, p.z - 2)) / 4;
-      p.y = h0 + 0.25; grp.position.copy(p);
+      const grp = new THREE.Group(), tr = it.terrace, f = this.frame(it.t), p = new THREE.Vector3(tr.x, tr.h + 0.05, tr.z);
+      const hx = (this.height(p.x + 2, p.z) - this.height(p.x - 2, p.z)) / 4, hz = (this.height(p.x, p.z + 2) - this.height(p.x, p.z - 2)) / 4;
+      grp.position.copy(p); grp.scale.setScalar(CAMP_SCALE); grp.userData.yaw = Math.atan2(f.sx, f.sz);
       const up = new THREE.Vector3(0, 1, 0), nrm = new THREE.Vector3(-hx, 1, -hz).normalize(), ang = Math.acos(nrm.y);
-      if (ang > 0.7) nrm.lerp(up, 1 - 0.7 / ang).normalize();            // camps sit on a tilted terrace, never floating
-      grp.quaternion.setFromUnitVectors(up, nrm);
+      if (ang > 0.35) nrm.lerp(up, 1 - 0.35 / ang).normalize();            // terraces are nearly flat; keep only the last bit of tilt
+      const qTilt = new THREE.Quaternion().setFromUnitVectors(up, nrm), qYaw = new THREE.Quaternion().setFromAxisAngle(up, Math.atan2(f.sx, f.sz));
+      grp.quaternion.copy(qTilt.multiply(qYaw));                           // local +z always faces down the slope, towards the trail
       const station = it.idx % 10 === 0 || it.idx === it.n - 1, color = new THREE.Color(it.color);
-      put(discGeo, new THREE.MeshStandardMaterial({ color: '#2f3640', roughness: 1, transparent: true, opacity: 0.88, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), grp, 0, 0.06, 0);
+      put(discGeo, new THREE.MeshStandardMaterial({ color: '#4a4a46', roughness: 1, transparent: true, opacity: 0.8, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), grp, 0.2, 0.05, -0.5);
 
-      // expedition dome tent
-      const tentG = new THREE.Group(); tentG.position.set(-0.3, 0.06, -0.2); tentG.rotation.y = 0.35; grp.add(tentG);
+      // expedition dome tent, door facing the trail
+      const tentG = new THREE.Group(); tentG.position.set(0, 0.05, -1.2); grp.add(tentG);
       const tentMat = new THREE.MeshStandardMaterial({ color: color.clone(), roughness: 0.85, side: THREE.DoubleSide, emissive: new THREE.Color('#ffb347'), emissiveIntensity: 0 });
-      put(dome, tentMat, tentG, 0, 0, 0, 1.8, 1.25, 1.4);
-      put(door, darkDoor, tentG, 0, 0, 0, 1.8, 1.25, 1.4);
-      put(arc, steel, tentG, 0, 0, 0, 1.8, 1.25, 1.4);
-      const arc2 = put(arc, steel, tentG, 0, 0, 0, 1.4, 1.25, 1.8); arc2.rotation.y = Math.PI / 2;
-      const gl = []; [[1, 1], [-1, 1], [1, -1], [-1, -1]].forEach(([a, b]) => gl.push(0, 1.0, 0, a * 3.0, 0.05, b * 2.4));
+      const doorMat = new THREE.MeshStandardMaterial({ color: '#0e141d', roughness: 1, side: THREE.DoubleSide, emissive: new THREE.Color('#ff9a3c'), emissiveIntensity: 0 });
+      put(dome, tentMat, tentG, 0, 0, 0, 1.9, 1.4, 1.5);
+      put(door, doorMat, tentG, 0, 0, 0, 1.9, 1.4, 1.5);
+      put(arc, steel, tentG, 0, 0, 0, 1.9, 1.4, 1.5);
+      const arc2 = put(arc, steel, tentG, 0, 0, 0, 1.5, 1.4, 1.9); arc2.rotation.y = Math.PI / 2;
+      const gl = []; [[1, 1], [-1, 1], [1, -1], [-1, -1]].forEach(([a, b]) => gl.push(0, 1.1, 0, a * 3.1, 0.05, b * 2.6));
       const guy = new THREE.BufferGeometry(); guy.setAttribute('position', new THREE.Float32BufferAttribute(gl, 3));
       tentG.add(new THREE.LineSegments(guy, new THREE.LineBasicMaterial({ color: '#cfd6de', transparent: true, opacity: 0.6 })));
+      const lamp = new THREE.PointLight('#ffa850', 0, 14, 1.6); lamp.position.set(0, 0.9, 0.4); tentG.add(lamp);
 
       // flagpole and cloth flag
-      const pole = put(poleGeo, steel, grp, 2.3, 0, 0.4);
+      const pole = put(poleGeo, steel, grp, -2.6, 0, 0.2);
       const fg = new THREE.PlaneGeometry(1.5, 0.95, 8, 2); fg.translate(0.75, 0, 0);
-      if (it.shape === 'pennant') { const fp = fg.attributes.position; for (let i = 0; i < fp.count; i++) { const x = fp.getX(i), y = fp.getY(i); fp.setY(i, y * (1 - x / 1.5) * 0.9); } }
-      const flag = put(fg, new THREE.MeshStandardMaterial({ color: color.clone(), roughness: 0.9, side: THREE.DoubleSide, emissive: color.clone(), emissiveIntensity: 0.08 }), grp, 2.34, 1.2, 0.4);
+      const flag = put(fg, new THREE.MeshStandardMaterial({ color: color.clone(), roughness: 0.9, side: THREE.DoubleSide, emissive: color.clone(), emissiveIntensity: 0.08 }), grp, -2.56, 1.2, 0.2);
       const fbase = Float32Array.from(fg.attributes.position.array);
-      const gold = put(finial, S('#ffd166', 0.25, 0.9), grp, 2.3, 3.95, 0.4); gold.material.emissive = new THREE.Color('#aa7a10'); gold.visible = false;
+      const gold = put(finial, S('#ffd166', 0.25, 0.9), grp, -2.6, 3.95, 0.2); gold.material.emissive = new THREE.Color('#aa7a10'); gold.visible = false;
 
       // campfire for the book being read
-      const fire = new THREE.Group(); fire.position.set(1.1, 0.06, 2.0); fire.visible = false; grp.add(fire);
+      const fire = new THREE.Group(); fire.position.set(2.9, 0.06, 0.1); fire.visible = false; grp.add(fire);
       [0, 1.05, 2.1].forEach((a) => { const l = put(logGeo, S('#4a321c', 1), fire, 0, 0.1, 0); l.rotation.set(Math.PI / 2 - 0.25, a, 0); });
       const flame = put(flameGeo, new THREE.MeshBasicMaterial({ color: '#ff8a1f', transparent: true, opacity: 0.92 }), fire, 0, 0.12, 0);
       const core = put(flameGeo, new THREE.MeshBasicMaterial({ color: '#ffe08a' }), fire, 0, 0.1, 0, 0.55, 0.6, 0.55);
@@ -104,7 +106,7 @@
 
       // station cabin on every tenth camp and the summit
       if (station) {
-        const cab = new THREE.Group(); cab.position.set(-4.4, 0.06, 0.8); cab.rotation.y = 0.5; grp.add(cab);
+        const cab = new THREE.Group(); cab.position.set(5.6, 0.06, -1.4); cab.rotation.y = -0.35; grp.add(cab);
         put(new THREE.BoxGeometry(3.4, 1.9, 2.6), S('#7a5535', 0.95), cab, 0, 0.95, 0);
         const roof = put(new THREE.ConeGeometry(2.7, 1.3, 4), new THREE.MeshStandardMaterial({ color: color.clone(), roughness: 0.7 }), cab, 0, 2.55, 0); roof.rotation.y = Math.PI / 4;
         put(new THREE.BoxGeometry(0.7, 1.3, 0.08), S('#3a2614', 1), cab, -0.7, 0.65, 1.32);
@@ -113,14 +115,14 @@
         win.userData.station = true;
       }
 
-      const ring = put(burstGeo, new THREE.MeshBasicMaterial({ color: '#ffd166', transparent: true, opacity: 0.9, side: THREE.DoubleSide }), grp, 0, 0.15, 0); ring.visible = false;
-      const h = put(hit, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }), grp, 0.6, 1.4, 0); h.userData.camp = it.idx;
+      const ring = put(burstGeo, new THREE.MeshBasicMaterial({ color: '#ffd166', transparent: true, opacity: 0.9, side: THREE.DoubleSide }), grp, 0, 0.15, -0.6); ring.visible = false;
+      const h = put(hit, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }), grp, 0.2, 1.4, -0.6); h.userData.camp = it.idx;
       this.group.add(grp); this.hitMeshes.push(h);
 
       // loose rocks around the platform
-      for (let k = 0; k < 6; k++) { const a = (k / 6) * TAU + it.idx, r = 3.3 + ((it.idx * 7 + k * 13) % 10) / 10; const rx = p.x + Math.cos(a) * r, rz = p.z + Math.sin(a) * r; this.stones.push([rx, this.height(rx, rz) + 0.1, rz, 0.25 + ((k * 5 + it.idx) % 4) * 0.08, 0.18, 0.25]); }
+      for (let k = 0; k < 8; k++) { const a = (k / 8) * TAU + it.idx, r = 7.4 + ((it.idx * 7 + k * 13) % 10) / 6; const rx = p.x + Math.cos(a) * r, rz = p.z + Math.sin(a) * r; this.stones.push([rx, this.height(rx, rz) + 0.1, rz, 0.35 + ((k * 5 + it.idx) % 4) * 0.12, 0.25, 0.35]); }
 
-      this.camps.push({ it, grp, tentMat, tentBase: color.clone(), flag, fbase, gold, fire, flame, core, glow, ring, sign: null, station, flagY: 1.2, flagTarget: 1.2, glowI: 0, burst: 0, pos: p });
+      this.camps.push({ it, grp, tentMat, doorMat, lamp, tentBase: color.clone(), flag, fbase, gold, fire, flame, core, glow, ring, sign: null, station, flagY: 1.2, flagTarget: 1.2, glowI: 0, burst: 0, occupied: false, occ: 0, pos: p });
     });
 
     // one instanced mesh for every stone and cairn
@@ -128,8 +130,8 @@
     const o = new THREE.Object3D(), col = new THREE.Color();
     this.stones.forEach((s, i) => { o.position.set(s[0], s[1], s[2]); o.scale.set(s[3], s[4], s[5]); o.rotation.set(i, i * 1.7, i * 0.6); o.updateMatrix(); stone.setMatrixAt(i, o.matrix); col.setHSL(0.6, 0.08, 0.42 + ((i * 37) % 20) / 100); stone.setColorAt(i, col); });
     this.group.add(stone);
-    const sum = window.MT.textSprite('SUMMIT', '#ffb84d', 2.6); sum.position.copy(this.summitPos).add(new THREE.Vector3(0, 10, 0)); this.group.add(sum);
-    const bas = window.MT.textSprite('BASE CAMP', '#ffb84d', 2.6); bas.position.copy(this.baseLabel).add(new THREE.Vector3(0, 7, 0)); this.group.add(bas);
+    const sum = window.MT.textSprite('SUMMIT', '#ffb84d', 2.6 * this.u); sum.position.copy(this.summitPos).add(new THREE.Vector3(0, 14, 0)); this.group.add(sum);
+    const bas = window.MT.textSprite('BASE CAMP', '#ffb84d', 2.6 * this.u); bas.position.copy(this.baseLabel).add(new THREE.Vector3(0, 10, 0)); this.group.add(bas);
   };
 
   P.styleCamp = function (c, s, instant) {
@@ -146,7 +148,9 @@
     const a = c.flag.geometry.attributes.position, b = c.fbase, ph = time * 4 + c.it.idx;
     for (let i = 0; i < a.count; i++) { const x = b[i * 3]; a.array[i * 3 + 2] = Math.sin(ph + x * 4) * 0.1 * (x / 1.5) + Math.sin(ph * 1.7 + x * 7) * 0.03 * (x / 1.5); }
     a.needsUpdate = true;
-    c.glowI += ((c.glowT || 0) - c.glowI) * Math.min(1, dt * 2.5); c.tentMat.emissiveIntensity = c.glowI;
+    c.occ += ((c.occupied ? 1 : 0) - c.occ) * Math.min(1, dt * 3);
+    c.glowI += (Math.max(c.glowT || 0, c.occ * 0.85) - c.glowI) * Math.min(1, dt * 2.5); c.tentMat.emissiveIntensity = c.glowI;
+    c.doorMat.emissiveIntensity = c.occ * 1.1; c.lamp.intensity = c.occ * 2.2;
     if (c.fire.visible) {
       const f = 1 + 0.25 * Math.sin(time * 17 + c.it.idx) + 0.12 * Math.sin(time * 29 + c.it.idx * 3);
       c.flame.scale.set(1 + 0.08 * Math.sin(time * 13), f, 1 + 0.08 * Math.cos(time * 11)); c.core.scale.set(0.55, 0.6 * f, 0.55);
@@ -170,7 +174,7 @@
     g.fillStyle = '#5a431c'; g.font = '500 28px "IBM Plex Mono", monospace'; g.fillText('Nº ' + (c.it.idx + 1) + ' · ' + c.it.elev.toLocaleString() + ' m', 36, 98);
     let sub = c.it.sub; if (sub.length > 32) sub = sub.slice(0, 31) + '…'; g.font = '500 24px "IBM Plex Mono", monospace'; g.fillText(sub, 36, 142);
     const tex = new THREE.CanvasTexture(cv); tex.anisotropy = 4;
-    const sg = new THREE.Group(); sg.position.set(1.0, 0, 3.1);
+    const sg = new THREE.Group(); sg.position.set(1.9, 0, 0.9);
     put(new THREE.CylinderGeometry(0.07, 0.09, 3.2, 7), this.assets.wood, sg, 0, 1.6, 0);
     put(new THREE.BoxGeometry(4.2, 1.5, 0.12), this.assets.wood, sg, 0, 3.3, 0);
     put(new THREE.PlaneGeometry(4.0, 1.37), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9 }), sg, 0, 3.3, 0.07);
@@ -179,9 +183,9 @@
   };
   P.updateSigns = function (camPos) {
     this.camps.forEach((c) => {
-      const cl = this.climber.position, standing = Math.hypot(cl.x - c.pos.x, cl.z - c.pos.z) < 5;
-      const near = !standing && (camPos.distanceTo(c.pos) < 36 || c.it.idx === this.selIdx);
-      if (near) { const s = this.signFor(c); s.visible = true; s.rotation.y = Math.atan2(camPos.x - c.pos.x - s.position.x, camPos.z - c.pos.z - s.position.z); }
+      const cl = this.climber.position, standing = this.climber.visible && Math.hypot(cl.x - c.pos.x, cl.z - c.pos.z) < 9;
+      const near = !standing && (camPos.distanceTo(c.pos) < 70 || c.it.idx === this.selIdx);
+      if (near) { const s = this.signFor(c); s.visible = true; const yaw = Math.atan2(camPos.x - c.pos.x - s.position.x, camPos.z - c.pos.z - s.position.z) - c.grp.userData.yaw; s.rotation.y = yaw; }
       else if (c.sign) c.sign.visible = false;
     });
   };

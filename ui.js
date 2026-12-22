@@ -1,7 +1,7 @@
 /* UI, storage and journal. Needs window.APP and window.MT */
 (function () {
   const APP = window.APP, MT = window.MT, $ = (id) => document.getElementById(id);
-  const KINDS = { books: { sheet: 'SURVEY SHEET 01', title: 'The reading massif', unit: 'books', cat: 'Books' } };
+  const KINDS = { books: { title: 'The reading massif', unit: 'books', cat: 'Books' } };
   const kind = 'books';
   const fmtDate = (iso) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -15,7 +15,7 @@
     clearTimeout(store.timers[k]);
     store.timers[k] = setTimeout(() => { try { store.db.doc('progress/' + k).set({ s: store.data[k], v: 1 }).catch(() => {}); } catch (e) { /* ignore */ } }, 500);
   }
-  function apply(k) { APP.mountains[k].setStatus(store.data[k]); }
+  function apply(k) { APP.mountains[k].setStatus(store.data[k], true); }
   async function initStore() {
     ['books'].forEach((k) => { store.data[k] = readLocal(k); apply(k); });
     refresh();
@@ -36,19 +36,16 @@
     const m = APP.mountains[kind], it = m.items[idx], map = store.data[kind], prev = m.st(it);
     if (st === prev) return;
     if (st === it.def) delete map[it.key]; else map[it.key] = { st, at: new Date().toISOString() };
-    save(kind); m.setStatus(map);
+    save(kind); m.setStatus(map, false);
     if (st === 'done') m.celebrate(idx);
     refresh();
   }
 
-  /* ---------- header, stats, next chip ---------- */
+  /* ---------- header and stats ---------- */
   function refresh() {
     const m = APP.mountains[kind], c = m.counts(), K = KINDS[kind];
-    $('sheetNo').textContent = K.sheet; $('sheetTitle').textContent = K.title;
+    $('sheetTitle').textContent = K.title;
     $('stats').innerHTML = '<b>' + c.done + '</b> of ' + c.total + ' summited · <b>' + c.reading + '</b> climbing now<br>Altitude reached <b>' + m.items[m.atIdx].elev.toLocaleString() + ' m</b> of 5,000';
-    const nx = $('next');
-    if (m.nextIdx >= 0) { const it = m.items[m.nextIdx]; nx.hidden = false; nx.textContent = 'Next climb: ' + it.title; const s = document.createElement('small'); s.textContent = it.sub; nx.appendChild(s); }
-    else { nx.hidden = false; nx.textContent = 'Every camp on this mountain is climbed'; }
     $('jCount').textContent = c.done;
     renderCard(); renderRoute(); renderLegend(); if (!$('journal').hidden) renderJournal();
   }
@@ -81,7 +78,7 @@
   function renderRoute() {
     if ($('route').hidden) return;
     const m = APP.mountains[kind], q = $('rSearch').value.trim().toLowerCase(), ol = $('rList'); ol.textContent = '';
-    for (let i = m.items.length - 1; i >= 0; i--) {
+    for (let i = 0; i < m.items.length; i++) {
       const it = m.items[i]; if (q && !(it.title + ' ' + it.sub).toLowerCase().includes(q)) continue;
       const li = document.createElement('li'); li.className = i === APP.selected ? 'sel' : '';
       const d = document.createElement('i'); d.className = 'dot ' + m.st(it);
@@ -99,8 +96,6 @@
   $('bFollow').addEventListener('click', (e) => { APP.follow = !APP.follow; e.currentTarget.setAttribute('aria-pressed', APP.follow); if (APP.follow) APP.flyToClimber(); });
   $('bSpin').addEventListener('click', (e) => { APP.setSpin(!APP.spin); e.currentTarget.setAttribute('aria-pressed', APP.spin); });
   $('bYou').addEventListener('click', () => APP.flyToClimber());
-  $('bReset').addEventListener('click', () => APP.reset());
-  $('next').addEventListener('click', () => { const m = APP.mountains[kind]; if (m.nextIdx >= 0) APP.select(m.nextIdx, true); });
 
   /* ---------- journal ---------- */
   let jKind = 'books', jView = 0; const PER = 7;

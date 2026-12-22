@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Reading massif</title>
-<meta name="claude:search" content="A 3D blueprint-style topographic mountain of books, ordered from easy reads at the base to dense classics at the summit. A detailed mountaineer climbs between realistic camps as you mark books finished. Includes a climbing journal, a searchable route list and a next-climb suggestion. Similar to a reading tracker drawn as a contour map.">
+<meta name="claude:search" content="A 3D blueprint-style topographic mountain of books, ordered from easy reads at the base to dense classics at the summit. A detailed mountaineer climbs between realistic camps as you mark books finished. Includes a climbing journal, a searchable route list and a sky that follows the time of day. Similar to a reading tracker drawn as a contour map.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -15,18 +15,15 @@
   <div id="stage"><canvas id="c" aria-label="3D topographic mountain"></canvas><div id="labels"></div></div>
 
   <header id="top">
-    <div class="brand"><small id="sheetNo">SURVEY SHEET 01</small><h1 id="sheetTitle">The reading massif</h1></div>
-    <div id="stats" aria-live="polite"></div>
+    <div class="brand"><h1 id="sheetTitle">The reading massif</h1></div>
+    <div class="side"><div id="stats" aria-live="polite"></div><div id="wx" title="Sky follows your local time"></div></div>
   </header>
 
-  <button id="next" type="button" hidden></button>
-
   <div class="tools" role="toolbar" aria-label="View controls">
-    <button id="bRoute" type="button" title="Route sheet: every camp, summit first">Route</button>
+    <button id="bRoute" type="button" title="Route sheet: every camp, base camp first">Route</button>
     <button id="bFollow" type="button" title="Camera follows the climber" aria-pressed="false">Follow</button>
     <button id="bSpin" type="button" title="Slow rotation when idle" aria-pressed="true">Spin</button>
     <button id="bYou" type="button" title="Fly to the climber">Climber</button>
-    <button id="bReset" type="button" title="Back to the full view">Reset</button>
   </div>
 
   <aside id="route" hidden>
@@ -73,6 +70,7 @@
 <script src="scene.js"></script>
 <script src="props.js"></script>
 <script src="climber.js"></script>
+<script src="weather.js"></script>
 <script src="main.js"></script>
 <script src="ui.js"></script>
 </body>

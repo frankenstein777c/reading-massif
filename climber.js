@@ -151,10 +151,10 @@
     // soft contact shadow
     const sh = new THREE.Mesh(new THREE.CircleGeometry(0.6, 22).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.38, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 }));
     sh.position.y = 0.04; g.add(sh);
-    g.scale.setScalar(1.8);
+    g.scale.setScalar(2.0);
     this.climber = new THREE.Group(); this.climber.add(g);
     this.group.add(this.climber);
-    this.body = g; this.hips = hips; this.facing = 0;
+    this.body = g; this.baseScale = 2.0; this.hips = hips; this.facing = 0;
   };
 
   P.animateClimber = function (dt) {
@@ -179,6 +179,13 @@
       this.torso.rotation.x = 0.05 + Math.sin(ph) * 0.012; this.torso.rotation.y = Math.sin(ph * 0.4) * 0.04;
       this.hips.position.y = 0.98; this.head.rotation.x = 0.02; this.head.rotation.y = Math.sin(ph * 0.35) * 0.5;
       this.chest.scale.set(1 + Math.sin(ph) * 0.01, 1, 1 + Math.sin(ph) * 0.012);
+    }
+    // stooping to crawl through the tent door
+    const k = this.crouch || 0;
+    if (k > 0) {
+      this.torso.rotation.x += k * 0.95; this.hips.position.y -= k * 0.32;
+      [L, R].forEach((l) => { l.th.rotation.x -= k * 0.55; l.kn.rotation.x += k * 1.0; l.ft.rotation.x -= k * 0.1; });
+      this.head.rotation.x -= k * 0.6; this.armL.sh.rotation.x -= k * 0.7; this.armR.sh.rotation.x -= k * 0.5; this.armL.el.rotation.x -= k * 0.2;
     }
   };
 })();
