@@ -83,13 +83,12 @@
       const doorMat = new THREE.MeshStandardMaterial({ color: '#0e141d', roughness: 1, side: THREE.DoubleSide, emissive: new THREE.Color('#ff9a3c'), emissiveIntensity: 0 });
       put(dome, tentMat, tentG, 0, 0, 0, 1.9, 1.4, 1.5);
       put(door, doorMat, tentG, 0, 0, 0, 1.9, 1.4, 1.5);
-      put(arc, steel, tentG, 0, 0, 0, 1.9, 1.4, 1.5);
+      const arc1 = put(arc, steel, tentG, 0, 0, 0, 1.9, 1.4, 1.5);
       const arc2 = put(arc, steel, tentG, 0, 0, 0, 1.5, 1.4, 1.9); arc2.rotation.y = Math.PI / 2;
       const gl = []; [[1, 1], [-1, 1], [1, -1], [-1, -1]].forEach(([a, b]) => gl.push(0, 1.1, 0, a * 3.1, 0.05, b * 2.6));
       const guy = new THREE.BufferGeometry(); guy.setAttribute('position', new THREE.Float32BufferAttribute(gl, 3));
-      tentG.add(new THREE.LineSegments(guy, new THREE.LineBasicMaterial({ color: '#cfd6de', transparent: true, opacity: 0.6 })));
-      const lamp = new THREE.PointLight('#ffa850', 0, 14, 1.6); lamp.position.set(0, 0.9, 0.4); tentG.add(lamp);
-
+      const guyL = new THREE.LineSegments(guy, new THREE.LineBasicMaterial({ color: '#cfd6de', transparent: true, opacity: 0.6 })); tentG.add(guyL);
+      
       // flagpole and cloth flag
       const pole = put(poleGeo, steel, grp, -2.6, 0, 0.2);
       const fg = new THREE.PlaneGeometry(1.5, 0.95, 8, 2); fg.translate(0.75, 0, 0);
@@ -98,6 +97,7 @@
       const gold = put(finial, S('#ffd166', 0.25, 0.9), grp, -2.6, 3.95, 0.2); gold.material.emissive = new THREE.Color('#aa7a10'); gold.visible = false;
 
       // campfire for the book being read
+      const fine = [arc1, arc2, guyL];
       const fire = new THREE.Group(); fire.position.set(2.9, 0.06, 0.1); fire.visible = false; grp.add(fire);
       [0, 1.05, 2.1].forEach((a) => { const l = put(logGeo, S('#4a321c', 1), fire, 0, 0.1, 0); l.rotation.set(Math.PI / 2 - 0.25, a, 0); });
       const flame = put(flameGeo, new THREE.MeshBasicMaterial({ color: '#ff8a1f', transparent: true, opacity: 0.92 }), fire, 0, 0.12, 0);
@@ -106,7 +106,7 @@
 
       // station cabin on every tenth camp and the summit
       if (station) {
-        const cab = new THREE.Group(); cab.position.set(5.6, 0.06, -1.4); cab.rotation.y = -0.35; grp.add(cab);
+        const cab = new THREE.Group(); cab.position.set(5.6, 0.06, -1.4); cab.rotation.y = -0.35; grp.add(cab); fine.push(cab);
         put(new THREE.BoxGeometry(3.4, 1.9, 2.6), S('#7a5535', 0.95), cab, 0, 0.95, 0);
         const roof = put(new THREE.ConeGeometry(2.7, 1.3, 4), new THREE.MeshStandardMaterial({ color: color.clone(), roughness: 0.7 }), cab, 0, 2.55, 0); roof.rotation.y = Math.PI / 4;
         put(new THREE.BoxGeometry(0.7, 1.3, 0.08), S('#3a2614', 1), cab, -0.7, 0.65, 1.32);
@@ -122,9 +122,10 @@
       // loose rocks around the platform
       for (let k = 0; k < 8; k++) { const a = (k / 8) * TAU + it.idx, r = 7.4 + ((it.idx * 7 + k * 13) % 10) / 6; const rx = p.x + Math.cos(a) * r, rz = p.z + Math.sin(a) * r; this.stones.push([rx, this.height(rx, rz) + 0.1, rz, 0.35 + ((k * 5 + it.idx) % 4) * 0.12, 0.25, 0.35]); }
 
-      this.camps.push({ it, grp, tentMat, doorMat, lamp, tentBase: color.clone(), flag, fbase, gold, fire, flame, core, glow, ring, sign: null, station, flagY: 1.2, flagTarget: 1.2, glowI: 0, burst: 0, occupied: false, occ: 0, pos: p });
+      this.camps.push({ it, grp, tentMat, doorMat, fine, near: true, tentBase: color.clone(), flag, fbase, gold, fire, flame, core, glow, ring, sign: null, station, flagY: 1.2, flagTarget: 1.2, glowI: 0, burst: 0, occupied: false, occ: 0, pos: p });
     });
 
+    this.lamp = new THREE.PointLight('#ffa850', 0, 16, 1.6); this.group.add(this.lamp);
     // one instanced mesh for every stone and cairn
     const stone = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: '#808792', roughness: 1, flatShading: true }), this.stones.length);
     const o = new THREE.Object3D(), col = new THREE.Color();
@@ -145,12 +146,14 @@
 
   P.animateCamp = function (c, dt, time) {
     c.flagY += (c.flagTarget - c.flagY) * Math.min(1, dt * 3); c.flag.position.y = c.flagY;
-    const a = c.flag.geometry.attributes.position, b = c.fbase, ph = time * 4 + c.it.idx;
-    for (let i = 0; i < a.count; i++) { const x = b[i * 3]; a.array[i * 3 + 2] = Math.sin(ph + x * 4) * 0.1 * (x / 1.5) + Math.sin(ph * 1.7 + x * 7) * 0.03 * (x / 1.5); }
-    a.needsUpdate = true;
+    if (c.near) {
+      const a = c.flag.geometry.attributes.position, b = c.fbase, ph = time * 4 + c.it.idx;
+      for (let i = 0; i < a.count; i++) { const x = b[i * 3]; a.array[i * 3 + 2] = Math.sin(ph + x * 4) * 0.1 * (x / 1.5) + Math.sin(ph * 1.7 + x * 7) * 0.03 * (x / 1.5); }
+      a.needsUpdate = true;
+    }
     c.occ += ((c.occupied ? 1 : 0) - c.occ) * Math.min(1, dt * 3);
     c.glowI += (Math.max(c.glowT || 0, c.occ * 0.85) - c.glowI) * Math.min(1, dt * 2.5); c.tentMat.emissiveIntensity = c.glowI;
-    c.doorMat.emissiveIntensity = c.occ * 1.1; c.lamp.intensity = c.occ * 2.2;
+    c.doorMat.emissiveIntensity = c.occ * 1.1;
     if (c.fire.visible) {
       const f = 1 + 0.25 * Math.sin(time * 17 + c.it.idx) + 0.12 * Math.sin(time * 29 + c.it.idx * 3);
       c.flame.scale.set(1 + 0.08 * Math.sin(time * 13), f, 1 + 0.08 * Math.cos(time * 11)); c.core.scale.set(0.55, 0.6 * f, 0.55);

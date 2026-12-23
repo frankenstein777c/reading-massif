@@ -4,7 +4,8 @@
   const canvas = document.getElementById('c');
   const wrap = document.getElementById('stage');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  let PR = Math.min(window.devicePixelRatio || 1, 1.5); const PRMAX = PR;
+  renderer.setPixelRatio(PR);
   const scene = new THREE.Scene();
   const MR = 150;                                           // mountain radius in world units
   const camera = new THREE.PerspectiveCamera(46, 1, 1, 4000);
@@ -105,7 +106,7 @@
   const wxEl = document.getElementById('wx');
 
   /* ---------- loop ---------- */
-  let last = performance.now(), clock = 0;
+  let last = performance.now(), clock = 0, fa = 0, fn = 0;
   function resize() {
     const w = wrap.clientWidth, h = wrap.clientHeight;
     renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
@@ -133,6 +134,13 @@
     controls.update();
     wx.update(dt, clock); if (m) m.lineGlow = wx.lineGlow;
     if (wxEl && wxEl._t !== wx.label) { wxEl.textContent = wx.label; wxEl._t = wx.label; }
+    // adaptive resolution: trade sharpness for smoothness when frames run long
+    fa += dt; fn++;
+    if (fn >= 45) {
+      const avg = fa / fn; fa = 0; fn = 0;
+      if (avg > 0.028 && PR > 0.75) { PR = Math.max(0.75, PR - 0.2); renderer.setPixelRatio(PR); resize(); }
+      else if (avg < 0.0185 && PR < PRMAX) { PR = Math.min(PRMAX, PR + 0.1); renderer.setPixelRatio(PR); resize(); }
+    }
     renderer.render(scene, camera);
     placeTags();
     requestAnimationFrame(frame);

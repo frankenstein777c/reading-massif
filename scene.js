@@ -155,7 +155,7 @@
     }
 
     buildTerrain() {
-      const N = 340, S = this.R * 1.12, dx = (2 * S) / (N - 1), R = this.R, H = this.H;
+      const N = 290, S = this.R * 1.12, dx = (2 * S) / (N - 1), R = this.R, H = this.H;
       this.N = N; this.S = S; this.dx = dx;
       const hf = new Float32Array(N * N);
       for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) hf[j * N + i] = this.rawHeight(-S + i * dx, -S + j * dx);
@@ -399,14 +399,26 @@
       this.stepClimber(dt);
       this.placeClimber(dt);
       this.animateClimber(dt);
-      this.camps.forEach((c) => this.animateCamp(c, dt, time));
+      this.lodT = (this.lodT || 0) - dt;
+      if (this.lodT <= 0 && camPos) {
+        this.lodT = 0.25;
+        this.camps.forEach((c) => {
+          const d = c.pos.distanceTo(camPos), nr = c.near ? d < 230 : d < 190;
+          if (nr !== c.near) { c.near = nr; c.fine.forEach((o) => { o.visible = nr; }); }
+        });
+      }
+      let best = null;
+      this.camps.forEach((c) => { this.animateCamp(c, dt, time); if (c.occ > 0.01 && (!best || c.occ > best.occ)) best = c; });
+      if (this.lamp) { if (best) { this.lamp.position.set(best.pos.x, best.pos.y + 2.2, best.pos.z); this.lamp.intensity = best.occ * 2.4; } else this.lamp.intensity = 0; }
+      const nk = this.nextIdx + '|' + this.climbT.toFixed(4);
       if (this.nextIdx >= 0) {
         const c = this.camps[this.nextIdx];
         this.nextMarker.position.set(c.pos.x, c.pos.y + 8 * this.u * 0.6 + Math.sin(time * 3) * 0.7, c.pos.z); this.nextMarker.rotation.y = time * 1.5;
+        if (nk !== this._nk) { this._nk = nk;
         const t0 = this.climbT, t1 = c.it.t, arr = this.nextLine.geometry.attributes.position.array, n = this.nextN;
         for (let i = 0; i < n; i++) { const p = this.P(t0 + (t1 - t0) * (i / (n - 1)), 0.7); arr[i * 3] = p.x; arr[i * 3 + 1] = p.y; arr[i * 3 + 2] = p.z; }
         this.nextLine.geometry.attributes.position.needsUpdate = true; this.nextLine.computeLineDistances();
-        const ld = this.nextLine.geometry.attributes.lineDistance; if (ld) ld.needsUpdate = true;
+        const ld = this.nextLine.geometry.attributes.lineDistance; if (ld) ld.needsUpdate = true; }
       }
       if (camPos) this.updateSigns(camPos);
       const g = this.lineGlow || 0;

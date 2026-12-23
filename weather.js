@@ -72,14 +72,14 @@
     this.stars.renderOrder = -9; this.stars.frustumCulled = false; scene.add(this.stars);
 
     const tex = cloudTexture(); this.clouds = [];
-    for (let i = 0; i < 18; i++) {
+    for (let i = 0; i < 12; i++) {
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0, depthWrite: false, fog: false }));
-      const a = (i / 18) * Math.PI * 2 + (i % 3) * 0.3, r = R * (1.5 + (i % 5) * 0.55);
-      s.userData = { a, r, y: R * (0.55 + (i % 4) * 0.2), v: 0.004 + (i % 3) * 0.0015, rank: (i + 0.5) / 18 };
+      const a = (i / 12) * Math.PI * 2 + (i % 3) * 0.3, r = R * (1.5 + (i % 5) * 0.55);
+      s.userData = { a, r, y: R * (0.55 + (i % 4) * 0.2), v: 0.004 + (i % 3) * 0.0015, rank: (i + 0.5) / 12 };
       s.scale.set(R * 2.4, R * 1.5, 1); scene.add(s); this.clouds.push(s);
     }
 
-    this.SN = 1400; const np = new Float32Array(this.SN * 3), ext = R * 2.4;
+    this.SN = 900; const np = new Float32Array(this.SN * 3), ext = R * 2.4;
     for (let i = 0; i < this.SN; i++) { np[i * 3] = (Math.random() - 0.5) * ext; np[i * 3 + 1] = Math.random() * R * 1.4; np[i * 3 + 2] = (Math.random() - 0.5) * ext; }
     this.snowGeo = new THREE.BufferGeometry(); this.snowGeo.setAttribute('position', new THREE.BufferAttribute(np, 3)); this.ext = ext;
     this.snow = new THREE.Points(this.snowGeo, new THREE.PointsMaterial({ color: '#ffffff', size: R * 0.011, transparent: true, opacity: 0, depthWrite: false }));
